@@ -2,6 +2,10 @@
 
 A Model Context Protocol (MCP) server for interacting with Apple Reminders on macOS.
 
+<a href="https://glama.ai/mcp/servers/@shadowfax92/apple-reminders-mcp">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@shadowfax92/apple-reminders-mcp/badge" alt="Apple Reminders MCP server" />
+</a>
+
 ## Features
 
 - **List Management**: View all reminder lists in your Apple Reminders app
@@ -94,4 +98,4 @@ This project uses TypeScript and the MCP SDK. To extend functionality, modify th
 
 ## License
 
-MIT 
+MIT
