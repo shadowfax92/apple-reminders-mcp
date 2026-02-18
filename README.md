@@ -1,21 +1,36 @@
 # MCP Apple Reminders
 
-A Model Context Protocol (MCP) server for interacting with Apple Reminders on macOS.
+Model Context Protocol (MCP) server for interacting with Apple Reminders on macOS.
 
 ## Features
 
-- **List Management**: View all reminder lists in your Apple Reminders app
-- **Reminder Retrieval**: Get all reminders from a specific list
-- **Create Reminders**: Create new reminders with titles, due dates, and notes
-- **Complete Reminders**: Mark reminders as completed
-- **Delete Reminders**: Remove reminders from your lists
-- **Date Handling**: Proper handling of ISO date formats for due dates
+- List reminder lists (`getLists`)
+- Read reminders from a list (`getReminders`)
+- Read reminders from virtual smart lists (`Smart: All`, `Smart: Today`, `Smart: Scheduled`, `Smart: Flagged`, `Smart: Completed`, `Smart: Overdue`)
+- Create reminders with due date, notes, flag, priority, tags, and location metadata (`createReminder`)
+- List known tags (`getTags`)
+- Update reminder attributes (`setReminderAttributes`)
+- Mark reminders complete (`completeReminder`)
+- Delete reminders (`deleteReminder`)
+- Standardized JSON responses with error details for easier client handling
 
-## Configuration
+## Requirements
 
-### Usage with Claude Desktop
+- macOS (Apple Reminders automation is macOS-only)
+- Node.js 18+
+- Yarn 1.x
+- Apple Reminders configured with at least one list
 
-Add this to your `claude_desktop_config.json`:
+## Install
+
+```bash
+yarn install
+yarn build
+```
+
+## Use with MCP Clients
+
+Example `claude_desktop_config.json` entry:
 
 ```json
 {
@@ -23,75 +38,126 @@ Add this to your `claude_desktop_config.json`:
     "apple-reminders": {
       "command": "node",
       "args": [
-        "/path/to/mcp-apple-reminders/dist/index.js"
+        "/absolute/path/to/apple-reminders-mcp/dist/index.js"
       ]
     }
   }
 }
 ```
 
-### NPX (Coming Soon)
+## Tool API
 
-```json
-{
-  "mcpServers": {
-    "apple-reminders": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-apple-reminders"
-      ]
-    }
-  }
-}
-```
+### `getLists`
 
-## API
+Returns all regular reminder list names plus built-in smart list names:
 
-The server exposes the following MCP tools for interacting with Apple Reminders:
+- `Smart: All`
+- `Smart: Today`
+- `Smart: Scheduled`
+- `Smart: Flagged`
+- `Smart: Completed`
+- `Smart: Overdue`
 
-### getLists
-Returns all reminder lists.
+### `getReminders`
 
-### getReminders
-Returns reminders from a specific list.
-- Parameters:
-  - `listName` (required): The name of the reminder list
+Parameters:
+- `listName` (string, required)
 
-### createReminder
-Creates a new reminder.
-- Parameters:
-  - `listName` (required): The name of the reminder list
-  - `title` (required): The title of the reminder
-  - `dueDate` (optional): The due date for the reminder (ISO format: "YYYY-MM-DDTHH:MM:SS.sssZ")
-  - `notes` (optional): Notes for the reminder
+Returns reminders from the given list with:
+- `name`
+- `completed`
+- `dueDate` (ISO string or `null`)
+- `flagged`
+- `priority`
+- `notes` (string or `null`)
+- `tags` (string array)
+- `location` (`null` or object with `title`, `latitude`, `longitude`, `radiusMeters`, `proximity`)
 
-### completeReminder
-Marks a reminder as completed.
-- Parameters:
-  - `listName` (required): The name of the reminder list
-  - `reminderName` (required): The name of the reminder to complete
+`listName` can be either a regular list name or one of the smart list names above.
 
-### deleteReminder
-Deletes a reminder.
-- Parameters:
-  - `listName` (required): The name of the reminder list
-  - `reminderName` (required): The name of the reminder to delete
+### `createReminder`
 
-## How It Works
+Parameters:
+- `listName` (string, required)
+- `title` (string, required)
+- `dueDate` (string, optional; must be a valid date string)
+- `notes` (string, optional)
+- `flagged` (boolean, optional)
+- `priority` (integer `0-9`, optional)
+- `tags` (string array, optional)
+- `location` (object, optional)
+  - `title` (string, optional)
+  - `latitude` (number, optional, requires `longitude`)
+  - `longitude` (number, optional, requires `latitude`)
+  - `radiusMeters` (number > 0, optional)
+  - `proximity` (`arriving` | `leaving`, optional)
 
-This MCP server uses AppleScript to interact with the Apple Reminders app on macOS. It provides a standardized interface for AI assistants to manage reminders through the Model Context Protocol.
+`createReminder` requires a regular list name. Smart lists are read/query targets and cannot be used as create destinations.
+
+### `getTags`
+
+Parameters:
+- `listName` (string, optional)
+
+Returns all deduplicated tags that were added via this MCP server.
+
+When `listName` is provided, it can be either a regular list name or a smart list name.
+
+### `setReminderAttributes`
+
+Parameters:
+- `listName` (string, required)
+- `reminderName` (string, required)
+- `flagged` (boolean, optional)
+- `priority` (integer `0-9`, optional)
+- `tags` (string array, optional; set `[]` to clear)
+- `location` (object or `null`, optional; set `null` to clear)
+
+### `completeReminder`
+
+Parameters:
+- `listName` (string, required)
+- `reminderName` (string, required)
+
+Marks the first reminder with matching name as completed.
+
+`listName` supports both regular and smart list names.
+
+### `deleteReminder`
+
+Parameters:
+- `listName` (string, required)
+- `reminderName` (string, required)
+
+Deletes the first reminder with matching name.
+
+`listName` supports both regular and smart list names.
 
 ## Development
 
-This project uses TypeScript and the MCP SDK. To extend functionality, modify the tools in `src/index.ts` and the AppleScript functions in `src/reminders.ts`.
+Scripts:
 
-## Requirements
+- `yarn build` compiles TypeScript to `dist/`
+- `yarn typecheck` runs type-checking without emitting files
+- `yarn dev` starts from TypeScript source
+- `yarn test` runs integration tests (`build` + test runner)
 
-- macOS (required for Apple Reminders integration)
-- Node.js 16+
-- Apple Reminders app configured with at least one list
+Test notes:
+
+- `yarn test` interacts with real Apple Reminders data.
+- It creates, completes, and deletes a temporary reminder in your first available list.
+
+## Implementation Notes
+
+- Core MCP tool registration: `src/index.ts`
+- Apple Reminders integration wrapper: `src/reminders.ts`
+- Integration test flow: `src/tests/test-reminders.ts`
+
+### Tags and location behavior
+
+Apple Reminders automation exposes `flagged` and `priority` natively via JXA, but does not reliably expose writable/readable tag and location fields in this runtime.
+To provide stable MCP behavior, this server stores tags and location metadata in reminder notes and rehydrates it on read.
 
 ## License
 
-MIT 
+MIT
