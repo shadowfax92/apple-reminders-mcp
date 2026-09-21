@@ -62,15 +62,16 @@ server.tool(
 // Tool to create a new reminder
 server.tool(
   "createReminder",
-  { 
+  {
     listName: z.string(),
     title: z.string(),
     dueDate: z.string().optional(),
-    notes: z.string().optional()
+    notes: z.string().optional(),
+    allDay: z.boolean().optional().describe("Set the due date as a calendar date with no time, so the reminder shows as a whole-day item instead of one at 00:00")
   },
-  async ({ listName, title, dueDate, notes }) => {
+  async ({ listName, title, dueDate, notes, allDay }) => {
     try {
-      const success = await reminders.createReminder(listName, title, dueDate, notes);
+      const success = await reminders.createReminder(listName, title, dueDate, notes, allDay);
       return {
         content: [{ 
           type: "text", 
