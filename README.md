@@ -7,6 +7,7 @@ A Model Context Protocol (MCP) server for interacting with Apple Reminders on ma
 - **List Management**: View all reminder lists in your Apple Reminders app
 - **Reminder Retrieval**: Get all reminders from a specific list
 - **Create Reminders**: Create new reminders with titles, due dates, and notes
+- **All-Day Reminders**: Create reminders due on a calendar date, with no time attached
 - **Complete Reminders**: Mark reminders as completed
 - **Delete Reminders**: Remove reminders from your lists
 - **Date Handling**: Proper handling of ISO date formats for due dates
@@ -63,8 +64,9 @@ Creates a new reminder.
 - Parameters:
   - `listName` (required): The name of the reminder list
   - `title` (required): The title of the reminder
-  - `dueDate` (optional): The due date for the reminder (ISO format: "YYYY-MM-DDTHH:MM:SS.sssZ")
+  - `dueDate` (optional): The due date for the reminder (ISO format: "YYYY-MM-DDTHH:MM:SS.sssZ", or "YYYY-MM-DD" for all-day reminders)
   - `notes` (optional): Notes for the reminder
+  - `allDay` (optional): When true, the reminder is due on a calendar date with no time. Without it, a date-only `dueDate` becomes midnight and Reminders displays the reminder as due at 00:00.
 
 ### completeReminder
 Marks a reminder as completed.
